@@ -11,7 +11,7 @@ body { color: #f5efe0; background: radial-gradient(circle at 50% 38%, #0d2633 0%
 #canvas:focus { outline: none; }
 #status { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #0d2633 0%, #050f16 80%); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; visibility: hidden; }
 #status-title { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(28px, 4.4vw, 48px); letter-spacing: 0.18em; color: #f0c982; text-shadow: 0 2px 26px rgba(240, 201, 130, 0.35); text-align: center; margin: 0 16px; }
-#status-sub { font-size: 16px; color: #bfd6dc; letter-spacing: 0.04em; margin-bottom: 10px; text-align: center; max-width: 560px; padding: 0 16px; line-height: 1.45; }
+#status-sub { font-size: 16px; color: #bfd6dc; letter-spacing: 0.04em; margin-bottom: 10px; text-align: center; max-width: 580px; padding: 0 16px; line-height: 1.45; }
 #status-progress, #status-notice { display: none; }
 #status-progress { width: min(440px, 78vw); height: 8px; appearance: none; border: none; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,0.12); }
 #status-progress::-webkit-progress-bar { background: rgba(255,255,255,0.12); }
@@ -23,8 +23,8 @@ body { color: #f5efe0; background: radial-gradient(circle at 50% 38%, #0d2633 0%
 </style>
 </head>
 <body>
-<canvas id="canvas">Ваш браузер не поддерживает WebGL / Canvas.</canvas>
-<noscript>Для запуска 3D-прогулки по «Титанику» требуется включить JavaScript.</noscript>
+<canvas id="canvas">Your browser does not support WebGL / Canvas.</canvas>
+<noscript>JavaScript is required to launch the 3D Titanic walkthrough.</noscript>
 <div id="status">
   <div id="status-title">ТИТАНИК · 1912</div>
   <div id="status-sub">Интерактивная 3D-реконструкция по чертежам и фотографиям · загрузка сцены…</div>
@@ -33,9 +33,19 @@ body { color: #f5efe0; background: radial-gradient(circle at 50% 38%, #0d2633 0%
   <div id="status-keys">WASD — ходьба · Мышь — обзор · Tab — 129 локаций · X — фото 1912 года · V — реконструкция крушения</div>
   <div id="status-notice"></div>
 </div>
+<script>
+const IS_EN = (new URLSearchParams(window.location.search).get('lang') || '').toLowerCase() === 'en';
+if (IS_EN) {
+  document.documentElement.lang = 'en';
+  document.title = 'RMS Titanic · Interactive 3D Walkthrough (1912)';
+  document.getElementById('status-title').textContent = 'RMS TITANIC · 1912';
+  document.getElementById('status-sub').textContent = 'Interactive 3D reconstruction from blueprints & 1912 photos · loading scene…';
+  document.getElementById('status-keys').textContent = 'WASD — walk · Mouse — look · Tab — 129 viewpoints · X — 1912 archive photos · V — sinking reconstruction';
+}
+</script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":78083520,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":78088160,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
@@ -62,7 +72,7 @@ const engine = new Engine(GODOT_CONFIG);
   }
   const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
   if (missing.length !== 0) {
-    displayFailureNotice('Браузер не поддерживает необходимые функции: ' + missing.join(', '));
+    displayFailureNotice((IS_EN ? 'Browser missing features: ' : 'Браузер не поддерживает необходимые функции: ') + missing.join(', '));
   } else {
     setStatusMode('progress');
     engine.startGame({
