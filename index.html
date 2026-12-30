@@ -11,15 +11,13 @@ body { color: #f5efe0; background: radial-gradient(circle at 50% 38%, #0d2633 0%
 #canvas:focus { outline: none; }
 #status { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #0d2633 0%, #050f16 80%); display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; visibility: hidden; }
 #status-title { font-family: Georgia, 'Times New Roman', serif; font-size: clamp(28px, 4.4vw, 48px); letter-spacing: 0.18em; color: #f0c982; text-shadow: 0 2px 26px rgba(240, 201, 130, 0.35); text-align: center; margin: 0 16px; }
-#status-sub { font-size: 16px; color: #bfd6dc; letter-spacing: 0.04em; margin-bottom: 10px; text-align: center; max-width: 580px; padding: 0 16px; line-height: 1.45; }
-#status-progress, #status-notice { display: none; }
-#status-progress { width: min(440px, 78vw); height: 8px; appearance: none; border: none; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,0.12); }
-#status-progress::-webkit-progress-bar { background: rgba(255,255,255,0.12); }
-#status-progress::-webkit-progress-value { background: linear-gradient(90deg, #c99d56, #ffe8b0); border-radius: 99px; }
-#status-progress::-moz-progress-bar { background: linear-gradient(90deg, #c99d56, #ffe8b0); }
-#status-pct { font-size: 14px; color: #9ec0c8; }
+#status-sub { font-size: 16px; color: #bfd6dc; letter-spacing: 0.04em; margin-bottom: 6px; text-align: center; max-width: 580px; padding: 0 16px; line-height: 1.45; }
+#status-bar-wrap { width: min(460px, 80vw); height: 10px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,0.12); display: none; position: relative; }
+#status-bar { width: 0%; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #c99d56, #ffe8b0, #c99d56); background-size: 200% 100%; transition: width 0.22s ease-out; animation: shimmer 2.2s linear infinite; }
+@keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+#status-pct { font-size: 15px; color: #e8cd97; font-variant-numeric: tabular-nums; min-height: 22px; text-align: center; }
 #status-keys { font-size: 13px; color: #82a4ad; margin-top: 8px; text-align: center; padding: 0 16px; }
-#status-notice { background-color: #3a1d28; border-radius: 0.6rem; border: 1px solid #9b3943; color: #f4dfe2; line-height: 1.4; margin: 0 2rem; max-width: 560px; padding: 1rem 1.25rem; text-align: center; z-index: 1; }
+#status-notice { display: none; background-color: #3a1d28; border-radius: 0.6rem; border: 1px solid #9b3943; color: #f4dfe2; line-height: 1.4; margin: 0 2rem; max-width: 560px; padding: 1rem 1.25rem; text-align: center; z-index: 1; }
 </style>
 </head>
 <body>
@@ -27,44 +25,88 @@ body { color: #f5efe0; background: radial-gradient(circle at 50% 38%, #0d2633 0%
 <noscript>JavaScript is required to launch the 3D Titanic walkthrough.</noscript>
 <div id="status">
   <div id="status-title">ТИТАНИК · 1912</div>
-  <div id="status-sub">Интерактивная 3D-реконструкция по чертежам и фотографиям · загрузка сцены…</div>
-  <progress id="status-progress"></progress>
-  <div id="status-pct"></div>
+  <div id="status-sub">Интерактивная 3D-реконструкция по чертежам и фотографиям</div>
+  <div id="status-bar-wrap"><div id="status-bar"></div></div>
+  <div id="status-pct">Подготовка загрузки…</div>
   <div id="status-keys">WASD — ходьба · Мышь — обзор · Tab — 129 локаций · X — фото 1912 года · V — реконструкция крушения</div>
   <div id="status-notice"></div>
 </div>
 <script>
 const IS_EN = (new URLSearchParams(window.location.search).get('lang') || '').toLowerCase() === 'en';
-if (IS_EN) {
-  document.documentElement.lang = 'en';
-  document.title = 'RMS Titanic · Interactive 3D Walkthrough (1912)';
-  document.getElementById('status-title').textContent = 'RMS TITANIC · 1912';
-  document.getElementById('status-sub').textContent = 'Interactive 3D reconstruction from blueprints & 1912 photos · loading scene…';
-  document.getElementById('status-keys').textContent = 'WASD — walk · Mouse — look · Tab — 129 viewpoints · X — 1912 archive photos · V — sinking reconstruction';
-}
+const T = IS_EN ? {
+  title: 'RMS Titanic · Interactive 3D Walkthrough (1912)',
+  h1: 'RMS TITANIC · 1912',
+  sub: 'Interactive 3D reconstruction from blueprints & 1912 photographs',
+  prep: 'Preparing download…',
+  dl: (mb, tot, pct) => `Downloading 3D assets: ${mb} / ${tot} MB (${pct}%)`,
+  build1: (pct) => `Building 95,000 ship parts & compiling WebGL shaders… (${pct}%)`,
+  build2: (pct) => `Initializing cabins, decks & lighting… (${pct}%)`,
+  keys: 'WASD — walk · Mouse — look · Tab — 129 viewpoints · X — 1912 archive photos · V — sinking reconstruction',
+  miss: 'Browser missing required features: ',
+} : {
+  title: 'Титаник · Интерактивная 3D-прогулка 1912',
+  h1: 'ТИТАНИК · 1912',
+  sub: 'Интерактивная 3D-реконструкция по чертежам и фотографиям',
+  prep: 'Подготовка загрузки…',
+  dl: (mb, tot, pct) => `Загрузка 3D-ресурсов: ${mb} / ${tot} МБ (${pct}%)`,
+  build1: (pct) => `Сборка 95 000 деталей корабля и шейдеров WebGL… (${pct}%)`,
+  build2: (pct) => `Инициализация кают, палуб и освещения… (${pct}%)`,
+  keys: 'WASD — ходьба · Мышь — обзор · Tab — 129 локаций · X — фото 1912 года · V — реконструкция крушения',
+  miss: 'Браузер не поддерживает необходимые функции: ',
+};
+document.documentElement.lang = IS_EN ? 'en' : 'ru';
+document.title = T.title;
+document.getElementById('status-title').textContent = T.h1;
+document.getElementById('status-sub').textContent = T.sub;
+document.getElementById('status-pct').textContent = T.prep;
+document.getElementById('status-keys').textContent = T.keys;
 </script>
 <script src="index.js"></script>
 <script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":78088160,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":78088368,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 (function () {
   const statusOverlay = document.getElementById('status');
-  const statusProgress = document.getElementById('status-progress');
+  const barWrap = document.getElementById('status-bar-wrap');
+  const barFill = document.getElementById('status-bar');
   const statusPct = document.getElementById('status-pct');
   const statusNotice = document.getElementById('status-notice');
   let initializing = true;
   let statusMode = '';
+  let initTimer = null;
+  let initPct = 78;
+  let initTicks = 0;
+
+  function startBuildPhase() {
+    if (initTimer !== null) return;
+    initTimer = setInterval(() => {
+      initTicks += 1;
+      // Smoothly approach 98% while Godot compiles WASM, mounts PCK, and builds 95k meshes
+      initPct = Math.min(98, initPct + (99 - initPct) * 0.085);
+      const disp = Math.floor(initPct);
+      barFill.style.width = disp + '%';
+      statusPct.textContent = initTicks > 18 ? T.build2(disp) : T.build1(disp);
+    }, 220);
+  }
+
   function setStatusMode(mode) {
     if (statusMode === mode || !initializing) return;
-    if (mode === 'hidden') { statusOverlay.remove(); initializing = false; return; }
+    if (mode === 'hidden') {
+      if (initTimer !== null) clearInterval(initTimer);
+      barFill.style.width = '100%';
+      statusOverlay.remove();
+      initializing = false;
+      return;
+    }
     statusOverlay.style.visibility = 'visible';
-    statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+    barWrap.style.display = mode === 'progress' ? 'block' : 'none';
     statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
     statusMode = mode;
   }
   function setStatusNotice(text) { statusNotice.textContent = text; }
   function displayFailureNotice(err) {
+    if (initTimer !== null) clearInterval(initTimer);
     console.error(err);
     setStatusNotice(err instanceof Error ? err.message : String(err));
     setStatusMode('notice');
@@ -72,18 +114,20 @@ const engine = new Engine(GODOT_CONFIG);
   }
   const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
   if (missing.length !== 0) {
-    displayFailureNotice((IS_EN ? 'Browser missing features: ' : 'Браузер не поддерживает необходимые функции: ') + missing.join(', '));
+    displayFailureNotice(T.miss + missing.join(', '));
   } else {
     setStatusMode('progress');
     engine.startGame({
       onProgress: function (current, total) {
         if (current > 0 && total > 0) {
-          statusProgress.value = current;
-          statusProgress.max = total;
-          statusPct.textContent = Math.round((current / total) * 100) + '%';
-        } else {
-          statusProgress.removeAttribute('value');
-          statusProgress.removeAttribute('max');
+          const rawRatio = Math.min(1, current / total);
+          // Reserve 0..78% for network download, 78..99% for WASM & 3D scene build
+          const mapped = Math.round(rawRatio * 78);
+          barFill.style.width = mapped + '%';
+          const mb = (current / (1024 * 1024)).toFixed(1);
+          const totMb = (total / (1024 * 1024)).toFixed(1);
+          statusPct.textContent = T.dl(mb, totMb, mapped);
+          if (rawRatio >= 0.999) startBuildPhase();
         }
       },
     }).then(() => setStatusMode('hidden'), displayFailureNotice);
